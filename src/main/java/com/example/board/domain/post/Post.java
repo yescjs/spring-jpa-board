@@ -1,0 +1,57 @@
+package com.example.board.domain.post;
+
+import com.example.board.domain.comment.Comment;
+import com.example.board.domain.user.User;
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Table(name = "posts")
+@Getter
+@NoArgsConstructor
+public class Post {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private String title;
+
+    // WHY TEXT: VARCHAR의 기본 길이(255)보다 긴 본문을 저장하기 위해 columnDefinition으로 TEXT 타입 지정.
+    @Column(columnDefinition = "TEXT")
+    private String content;
+
+    private int viewCount;
+    private LocalDateTime createdAt;
+
+    // WHY @ManyToOne + FetchType.LAZY: 게시글 N개가 유저 1명에 속하므로 @ManyToOne.
+    // LAZY로 지정하면 Post 조회 시 User는 조회하지 않고 프록시 객체만 생성.
+    // 실제 user 필드 접근 시점에 SELECT 쿼리가 추가로 발생 → 이것이 N+1 문제의 원인(의도된 설계).
+    // EAGER로 하면 Post 조회 시마다 User를 강제 JOIN → 불필요한 데이터 로딩 + 쿼리 최적화 제어 불가.
+    // WHY @JoinColumn(name = "user_id"): FK 컬럼명을 명시. 생략 시 "user_id"가 기본값으로 쓰이지만 명시하는 것이 가독성↑
+    // 연관관계 주인 = FK를 가진 쪽 = 여기(Post) → Post가 User-Post 관계의 "주인"
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    private User user;
+
+    // WHY @OneToMany(mappedBy = "post"): Comment가 주인이므로 여기는 mappedBy로 읽기 전용 지정.
+    // mappedBy = "post" → Comment 클래스의 "post" 필드가 FK를 소유한다고 JPA에 알림.
+    // WHY cascade = CascadeType.ALL: Post 저장 시 Comment도 함께 저장/삭제됨 → 생명주기 연동.
+    // WHY orphanRemoval는 Task 11에서 추가: 지금은 단순 Cascade만 적용.
+    // WHY new ArrayList<>() 초기화: NullPointerException 방지 + JPA가 PersistentBag으로 교체하기 전 안전.
+    @OneToMany(mappedBy = "post", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    private List<Comment> comments = new ArrayList<>();
+
+    public Post(String title, String content, User user) {
+        this.title = title;
+        this.content = content;
+        this.user = user;
+        this.viewCount = 0;
+        this.createdAt = LocalDateTime.now();
+    }
+}
