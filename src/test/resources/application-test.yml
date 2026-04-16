@@ -1,0 +1,29 @@
+# WHY: @ActiveProfiles("test")가 붙은 테스트만 이 설정을 사용
+# 실제 MySQL 대신 H2 인메모리 DB로 전환 → 테스트 속도↑ + CI 환경에서 MySQL 없어도 동작
+
+spring:
+  datasource:
+    # WHY MODE=MySQL: H2를 MySQL 호환 모드로 실행 → MySQL 방언 SQL도 대부분 동작
+    url: jdbc:h2:mem:testdb;MODE=MySQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+
+  jpa:
+    hibernate:
+      # WHY create-drop: 각 테스트 클래스 시작 시 테이블 생성, 종료 시 삭제 → 완전 격리
+      ddl-auto: create-drop
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+  # WHY: 테스트에서는 Redis 사용 안 함 → 불필요한 의존성 제거
+  # @Cacheable 관련 테스트는 별도 설정 또는 수동 테스트로 진행
+  cache:
+    type: none
+
+logging:
+  level:
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
