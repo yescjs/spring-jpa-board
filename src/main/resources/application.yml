@@ -1,0 +1,36 @@
+spring:
+  datasource:
+    # WHY: Docker Compose에서 MySQL을 3307 포트에 매핑 (로컬 MySQL 3306과 충돌 방지)
+    url: jdbc:mysql://localhost:3307/board_db?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      # WHY: 개발 단계에서는 create-drop으로 스키마 자동 생성/삭제
+      # 운영에서는 validate 또는 none으로 변경 필수
+      ddl-auto: create-drop
+    # WHY: show-sql=true면 Hibernate가 실행하는 SQL을 콘솔에 출력 → N+1 문제 확인용
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true    # SQL을 보기 좋게 포맷팅
+        # WHY: use_sql_comments=true면 JPQL 원본이 SQL 위에 주석으로 출력됨
+        use_sql_comments: true
+
+  cache:
+    # WHY: Spring Cache Abstraction의 구현체로 Redis 선택
+    type: redis
+
+  data:
+    redis:
+      host: localhost
+      port: 6380   # Docker Compose 매핑 포트
+
+logging:
+  level:
+    # WHY: org.hibernate.SQL=DEBUG → 실행된 SQL 로그 출력
+    org.hibernate.SQL: DEBUG
+    # WHY: TRACE 레벨에서 바인딩 파라미터 값까지 확인 가능
+    org.hibernate.orm.jdbc.bind: TRACE
