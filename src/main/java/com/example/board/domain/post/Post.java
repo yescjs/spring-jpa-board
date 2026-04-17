@@ -30,6 +30,13 @@ public class Post extends BaseTimeEntity {
 
     private int viewCount;
 
+    // WHY @Version: 낙관적 락(Optimistic Lock) 필드.
+    // UPDATE 시 JPA가 자동으로 WHERE version = ? AND id = ? 조건을 추가.
+    // 다른 트랜잭션이 먼저 수정하여 version이 올라갔으면 → 조건 불일치 → OptimisticLockException.
+    // DB 락 없이 애플리케이션 레벨에서 동시 수정 충돌을 감지하는 방식.
+    @Version
+    private Long version;
+
     // WHY @ManyToOne + FetchType.LAZY: 게시글 N개가 유저 1명에 속하므로 @ManyToOne.
     // LAZY로 지정하면 Post 조회 시 User는 조회하지 않고 프록시 객체만 생성.
     // 실제 user 필드 접근 시점에 SELECT 쿼리가 추가로 발생 → 이것이 N+1 문제의 원인(의도된 설계).
@@ -57,5 +64,9 @@ public class Post extends BaseTimeEntity {
         this.content = content;
         this.user = user;
         this.viewCount = 0;
+    }
+
+    public void updateTitle(String title) {
+        this.title = title;
     }
 }
