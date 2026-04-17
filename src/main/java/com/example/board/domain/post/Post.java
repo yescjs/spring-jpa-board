@@ -44,7 +44,11 @@ public class Post {
     // WHY cascade = CascadeType.ALL: Post 저장 시 Comment도 함께 저장/삭제됨 → 생명주기 연동.
     // WHY orphanRemoval는 Task 11에서 추가: 지금은 단순 Cascade만 적용.
     // WHY new ArrayList<>() 초기화: NullPointerException 방지 + JPA가 PersistentBag으로 교체하기 전 안전.
-    @OneToMany(mappedBy = "post", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    // WHY orphanRemoval = true: 부모(Post)의 comments 컬렉션에서 제거된 Comment는
+    // "고아 객체"가 되어 DB에서도 자동 DELETE됨.
+    // CascadeType.ALL만으로는 "부모 삭제 시 자식 삭제"만 가능하고,
+    // "컬렉션에서 제거 시 자식 삭제"는 orphanRemoval이 필요.
+    @OneToMany(mappedBy = "post", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Comment> comments = new ArrayList<>();
 
     public Post(String title, String content, User user) {
