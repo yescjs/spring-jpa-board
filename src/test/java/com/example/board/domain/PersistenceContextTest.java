@@ -6,7 +6,9 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import com.example.board.config.QuerydslConfig;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -15,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 // 면접에서 "영속성 컨텍스트가 뭔가요?"라는 질문에 코드로 설명할 수 있어야 한다.
 @DataJpaTest
 @ActiveProfiles("test")
+@Import(QuerydslConfig.class)
 class PersistenceContextTest {
 
     @Autowired

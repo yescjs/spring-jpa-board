@@ -1,6 +1,7 @@
 package com.example.board.domain;
 
 import com.example.board.config.JpaAuditingConfig;
+import com.example.board.config.QuerydslConfig;
 import com.example.board.domain.post.Post;
 import com.example.board.domain.post.PostRepository;
 import com.example.board.domain.user.User;
@@ -20,7 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 // @EnableJpaAuditing 설정을 명시적으로 가져와야 @CreatedDate가 작동.
 @DataJpaTest
 @ActiveProfiles("test")
-@Import(JpaAuditingConfig.class)
+@Import({JpaAuditingConfig.class, QuerydslConfig.class})
 class JpaAuditingTest {
 
     @Autowired PostRepository postRepository;

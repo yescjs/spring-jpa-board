@@ -6,7 +6,9 @@ import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import com.example.board.config.QuerydslConfig;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.util.List;
@@ -19,6 +21,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 // WHY @ActiveProfiles("test"): src/test/resources/application-test.yml 설정 활성화 → H2 사용.
 @DataJpaTest
 @ActiveProfiles("test")
+@Import(QuerydslConfig.class)
 class PostRepositoryTest {
 
     @Autowired
