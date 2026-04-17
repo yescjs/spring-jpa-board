@@ -25,4 +25,11 @@ public class User {
         this.username = username;
         this.email = email;
     }
+
+    // WHY: Dirty Checking 테스트를 위한 메서드.
+    // setter 대신 의미 있는 이름의 메서드로 상태 변경 → DDD에서 권장하는 패턴.
+    // 이 메서드 호출만으로 flush 시점에 UPDATE 쿼리가 자동 발생 (save() 불필요).
+    public void updateUsername(String username) {
+        this.username = username;
+    }
 }
