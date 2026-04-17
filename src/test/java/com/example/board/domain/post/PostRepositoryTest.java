@@ -70,4 +70,32 @@ class PostRepositoryTest {
         // WHY: LAZY 로딩이므로 user 접근 시 추가 쿼리 발생 (단일 엔티티라 N+1 아님)
         assertThat(posts.get(0).getUser().getUsername()).isEqualTo("tester");
     }
+
+    @Test
+    @DisplayName("존재하지 않는 ID 조회 시 빈 Optional 반환")
+    void 존재하지_않는_ID_조회시_빈값_반환() {
+        // when
+        var result = postRepository.findById(999L);
+
+        // then
+        // WHY: JPA의 findById는 없으면 Optional.empty() 반환 (예외 아님).
+        // 예외를 던지는 것은 Service 계층(orElseThrow)의 책임.
+        assertThat(result).isEmpty();
+    }
+
+    @Test
+    @DisplayName("게시글 삭제 후 조회 시 빈 Optional 반환")
+    void 게시글_삭제_후_조회시_빈값_반환() {
+        // given
+        User user = userRepository.save(new User("tester", "test@example.com"));
+        Post post = postRepository.save(new Post("삭제 테스트", "내용", user));
+
+        // when
+        postRepository.deleteById(post.getId());
+        entityManager.flush();
+        entityManager.clear();
+
+        // then
+        assertThat(postRepository.findById(post.getId())).isEmpty();
+    }
 }
