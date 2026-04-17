@@ -1,7 +1,10 @@
 package com.example.board.domain.post;
 
+import com.example.board.dto.PostDetailDto;
 import com.example.board.dto.PostListDto;
 import lombok.RequiredArgsConstructor;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,5 +29,27 @@ public class PostService {
                 .stream()
                 .map(PostListDto::from)
                 .toList();
+    }
+
+    // WHY @Cacheable(value = "post", key = "#id"):
+    // - value = "post": Redis에 "post" 네임스페이스로 캐시 저장
+    // - key = "#id": 메서드 파라미터 id를 캐시 키로 사용 → Redis 키: "post::1"
+    // - 첫 호출: DB 조회 → 결과를 Redis에 JSON 직렬화하여 저장 → 반환
+    // - 이후 호출: DB 조회 없이 Redis에서 역직렬화하여 즉시 반환 (Cache-Aside 패턴)
+    // - AOP 프록시가 메서드 호출 전에 캐시를 확인하므로, 메서드 내부 코드는 캐시 HIT 시 실행 안 됨
+    @Cacheable(value = "post", key = "#id")
+    @Transactional(readOnly = true)
+    public PostDetailDto getPost(Long id) {
+        Post post = postRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("게시글을 찾을 수 없습니다. id=" + id));
+        return PostDetailDto.from(post);
+    }
+
+    // WHY @CacheEvict: 게시글 삭제 시 해당 캐시도 무효화 → 삭제된 글이 캐시에서 반환되는 것 방지.
+    // 캐시 무효화 없이 삭제만 하면, TTL(10분) 동안 삭제된 게시글이 캐시에서 조회되는 불일치 발생.
+    @CacheEvict(value = "post", key = "#id")
+    @Transactional
+    public void deletePost(Long id) {
+        postRepository.deleteById(id);
     }
 }
