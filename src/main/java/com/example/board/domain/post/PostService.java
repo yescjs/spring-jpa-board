@@ -2,6 +2,7 @@ package com.example.board.domain.post;
 
 import com.example.board.dto.PostDetailDto;
 import com.example.board.dto.PostListDto;
+import com.example.board.dto.PostSearchCondition;
 import lombok.RequiredArgsConstructor;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
@@ -47,6 +48,14 @@ public class PostService {
 
     // WHY @CacheEvict: 게시글 삭제 시 해당 캐시도 무효화 → 삭제된 글이 캐시에서 반환되는 것 방지.
     // 캐시 무효화 없이 삭제만 하면, TTL(10분) 동안 삭제된 게시글이 캐시에서 조회되는 불일치 발생.
+    @Transactional(readOnly = true)
+    public List<PostListDto> search(PostSearchCondition condition) {
+        return postRepository.search(condition)
+                .stream()
+                .map(PostListDto::from)
+                .toList();
+    }
+
     @CacheEvict(value = "post", key = "#id")
     @Transactional
     public void deletePost(Long id) {
