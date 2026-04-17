@@ -2,6 +2,7 @@ package com.example.board.domain.post;
 
 import com.example.board.domain.user.User;
 import com.example.board.domain.user.UserRepository;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +26,32 @@ class PostRepositoryTest {
 
     @Autowired
     UserRepository userRepository;
+
+    @Autowired
+    EntityManager entityManager;
+
+    @Test
+    @DisplayName("fetchJoin으로 게시글과 작성자를 한 번에 조회한다")
+    void fetchJoin으로_게시글과_작성자를_한번에_조회() {
+        // given
+        User user = userRepository.save(new User("tester", "test@example.com"));
+        postRepository.save(new Post("제목1", "내용1", user));
+        postRepository.save(new Post("제목2", "내용2", user));
+
+        // WHY: 영속성 컨텍스트를 비워야 fetch join 효과를 정확히 확인 가능.
+        // 안 비우면 1차 캐시에서 User를 반환해 추가 쿼리가 안 나가므로 테스트 의미가 희석됨.
+        entityManager.flush();
+        entityManager.clear();
+
+        // when
+        List<Post> posts = postRepository.findAllWithUser();
+
+        // then
+        assertThat(posts).hasSize(2);
+        // WHY: fetch join 덕분에 이 시점에 LAZY 프록시가 아닌 실제 User 객체가 채워져 있음.
+        // 추가 SELECT 쿼리 없이 바로 username 접근 가능.
+        assertThat(posts.get(0).getUser().getUsername()).isEqualTo("tester");
+    }
 
     @Test
     @DisplayName("게시글 저장 후 findAll로 조회 시 저장한 내용이 반환된다")

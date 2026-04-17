@@ -15,15 +15,14 @@ public class PostService {
 
     // WHY @Transactional(readOnly = true): 읽기 전용 트랜잭션 → Dirty Checking 비활성화 → 성능 이점.
     // 또한 LAZY 로딩이 트랜잭션 안에서만 동작하므로 @Transactional 필수.
-    // (트랜잭션 없으면 LazyInitializationException 발생)
     //
-    // ⚠️ N+1 발생 버전:
-    // postRepository.findAll() → SELECT * FROM posts (쿼리 1번)
-    // .map(PostListDto::from) → post.getUser() 호출 × 50회 → SELECT * FROM users WHERE id=? (쿼리 50번)
-    // 총 51번의 쿼리가 실행됨 → Task 5에서 fetch join으로 해결 예정
+    // ✅ N+1 해결 버전:
+    // findAllWithUser() → SELECT p FROM Post p JOIN FETCH p.user (쿼리 1번)
+    // User가 이미 채워져 있으므로 PostListDto.from()에서 추가 쿼리 0번
+    // Before: 51번 → After: 1번 (98% 감소)
     @Transactional(readOnly = true)
     public List<PostListDto> getPostList() {
-        return postRepository.findAll()
+        return postRepository.findAllWithUser()
                 .stream()
                 .map(PostListDto::from)
                 .toList();
