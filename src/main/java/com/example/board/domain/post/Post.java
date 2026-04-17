@@ -1,20 +1,22 @@
 package com.example.board.domain.post;
 
+import com.example.board.domain.BaseTimeEntity;
 import com.example.board.domain.comment.Comment;
 import com.example.board.domain.user.User;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+// WHY extends BaseTimeEntity: createdAt, updatedAt 필드를 상속받아 자동 관리.
+// Post에 직접 선언하던 createdAt 필드를 제거하고, Auditing으로 대체.
 @Entity
 @Table(name = "posts")
 @Getter
 @NoArgsConstructor
-public class Post {
+public class Post extends BaseTimeEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -27,7 +29,6 @@ public class Post {
     private String content;
 
     private int viewCount;
-    private LocalDateTime createdAt;
 
     // WHY @ManyToOne + FetchType.LAZY: 게시글 N개가 유저 1명에 속하므로 @ManyToOne.
     // LAZY로 지정하면 Post 조회 시 User는 조회하지 않고 프록시 객체만 생성.
@@ -56,6 +57,5 @@ public class Post {
         this.content = content;
         this.user = user;
         this.viewCount = 0;
-        this.createdAt = LocalDateTime.now();
     }
 }
